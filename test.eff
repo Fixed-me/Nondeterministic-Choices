@@ -1,0 +1,39 @@
+effect Choose: int list -> int
+
+let calculate () =
+  let a = perform (Choose [10; 20]) in
+  let b = perform (Choose [1; 2]) in
+  a - b
+
+let choose_first = handler
+  | effect (Choose options) k ->
+      (match options with
+        | x :: _ -> k x
+        | [] -> failwith "No options available")
+
+let choose_all = handler
+  | effect (Choose options) continuation ->
+      let rec explore remaining_options =
+        match remaining_options with
+          | current_option :: rest ->
+              continuation current_option @ explore rest
+          | [] -> []
+      in
+      explore options
+  | result -> [result]
+
+let choose_max = handler
+  | effect (Choose options) continuation ->
+      let rec explore remaining_options =
+        match remaining_options with
+          | current_option :: rest ->
+              continuation current_option @ explore rest
+          | [] -> []
+      in
+      explore options
+  | result -> [result]
+
+let result =
+  with choose_max handle
+    calculate ()
+;;
