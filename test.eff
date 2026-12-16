@@ -1,39 +1,61 @@
 effect Choose: int list -> int
 
-let calculate () =
-  let a = perform (Choose [10; 20]) in
-  let b = perform (Choose [1; 2]) in
-  a - b
+let calculate options_a option_b operation =
+  let a = perform (Choose options_a) in
+  let b = perform (Choose option_b) in
+  operation a b
 
 let choose_first = handler
-  | effect (Choose options) k ->
+  | effect (Choose options) continuation ->
       (match options with
-        | x :: _ -> k x
+        | current_option :: _ -> continuation current_option
         | [] -> failwith "No options available")
+
+let choose_last = handler
+  | effect (Choose options) continuation ->
+      let rec explore remaining_options =
+        match remaining_options with
+        | [] -> failwith "Empty options"
+        | [x] -> continuation x
+        | _ :: rest -> explore rest
+      in
+      explore options
+  | result -> [result]
 
 let choose_all = handler
   | effect (Choose options) continuation ->
       let rec explore remaining_options =
         match remaining_options with
-          | current_option :: rest ->
-              continuation current_option @ explore rest
+          | current_option :: rest -> continuation current_option @ explore rest
           | [] -> []
       in
       explore options
   | result -> [result]
 
 let choose_max = handler
-  | effect (Choose options) continuation ->
-      let rec explore remaining_options =
-        match remaining_options with
-          | current_option :: rest ->
-              continuation current_option @ explore rest
-          | [] -> []
-      in
-      explore options
-  | result -> [result]
+  | effect (Choose options) k ->
+      let rec explore = function
+        | [] -> failwith "No options available"
+        | [x] -> k x             
+        | current_option :: rest -> max (k current_option) (explore rest) 
+      in explore options
+  | x -> x
+
+let choose_min = handler
+  | effect (Choose options) k ->
+      let rec explore = function
+        | [] -> failwith "No options available"
+        | [x] -> k x             
+        | current_option :: rest -> min (k current_option) (explore rest) 
+      in explore options
+  | x -> x
+
+let substract a b = a - b 
+let add a b = a + b
+let multiply a b = a * b 
+let divide a b = a / b
 
 let result =
   with choose_max handle
-    calculate ()
+    calculate [10; 20; 30] [1; 2; 3] add
 ;;
