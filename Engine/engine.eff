@@ -1,0 +1,108 @@
+effect Choose: int list -> int
+effect CalculationError : string -> int
+
+type calculation_result =
+  | Success of int
+  | Error of string
+
+let calculate operation options =
+  let rec explore remaining_options accumulator =
+    match remaining_options with
+    | [] -> accumulator
+    | current :: rest ->
+        let selected = perform (Choose current) in
+        let result = operation accumulator selected in
+        explore rest result
+  in
+  match options with
+  | [] -> failwith "Empty List provided"
+  | first :: rest ->
+      let initial = perform (Choose first) in
+      explore rest initial
+
+let choose_first = handler
+  | effect (Choose options) continuation ->
+      (match options with
+        | [] -> failwith "Empty List provided"
+        | current_option :: _ -> continuation current_option
+        )
+  | effect (CalculationError message) _ -> [Error message]
+  | result -> [Success result]
+
+let choose_last = handler
+  | effect (Choose options) continuation ->
+      let rec explore remaining_options =
+        match remaining_options with
+        | [] -> failwith "Empty List provided"
+        | [x] -> continuation x
+        | _ :: rest -> explore rest
+      in
+      explore options
+  | effect (CalculationError message) _ -> [Error message]
+  | result -> [Success result]
+
+let choose_all = handler
+  | effect (Choose options) continuation ->
+      let rec explore remaining_options =
+        match remaining_options with
+          | current_option :: rest -> continuation current_option @ explore rest
+          | [] -> []
+      in
+      explore options
+  | effect (CalculationError message) _ -> [Error message]
+  | result -> [Success result]
+
+let compare_result operation a b =
+  match (a, b) with
+  | (Success x, Success y) -> Success (operation x y)
+  | (Success x, Error _) -> Success x
+  | (Error _, Success y) -> Success y
+  | (Error message, Error _) -> Error message
+
+let choose_max = handler
+  | effect (Choose options) k ->
+      let rec explore = function
+        | [] -> failwith "Empty List provided"
+        | [x] -> k x             
+        | current_option :: rest -> compare_result max  (k current_option) (explore rest) 
+      in explore options
+  | effect (CalculationError message) _ -> Error message
+  | result -> Success result
+  | finally result -> [result]
+
+let choose_min = handler
+  | effect (Choose options) k ->
+      let rec explore = function
+        | [] -> failwith "Empty List provided"
+        | [x] -> k x             
+        | current_option :: rest -> compare_result min (k current_option) (explore rest) 
+      in explore options
+  | effect (CalculationError message) _ -> Error message
+  | result -> Success result
+  | finally result -> [result]
+
+let rec nth values i =
+  match values with
+  | [] -> failwith "Index out of bounds"
+  | x :: xs ->
+      if i = 0 then x
+      else nth xs (i - 1)
+
+let choose_random = handler
+  | effect (Choose options) k ->
+      (match options with
+      | [] -> failwith "Empty List provided"
+      | _ ->
+          let i = perform (RandomInt (length options)) in
+          let selected = nth options i in
+          k selected)
+  | effect (CalculationError message) _ -> [Error message]
+  | result -> [Success result]
+
+let substract a b = a - b
+let add a b = a + b
+let multiply a b = a * b 
+let divide a b = if b = 0 then perform (CalculationError "Cannot divide by zero") else a / b
+
+let input = perform Read
+;;
