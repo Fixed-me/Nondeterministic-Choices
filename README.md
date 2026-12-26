@@ -14,9 +14,9 @@ Specific for this "Engine" for int Lists
 
 For easier handling just go in main.py and paste an operation, an strategie and an your int List as options.
 
-What operations and strategies there are is shown in "Dcoumentation" under "main.md"
+What operations and strategies there are is shown in "Documentation" under "main.md"
 
-The "eff_bridge.py" is an wrapper that is standalone for execute, more under "Ducomentation/eff_brige.md"
+The "eff_bridge.py" is an wrapper that is standalone for execute, more under "Documentation/eff_brige.md"
 
 
 This is the work of round about 3-4 weeks of writing and trying to understand the code and the syntax
